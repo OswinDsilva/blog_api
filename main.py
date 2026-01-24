@@ -3,7 +3,7 @@ from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from database import get_connection, release_connection
 from pydantic import BaseModel, Field, EmailStr, model_validator
 from auth import hash_password, verify_password, create_access_token, verify_access_token
-from database import register_user, get_user_details, get_user_by_id, create_post, get_all_posts, get_post_by_id, update_post_by_id
+from database import register_user, get_user_details, get_user_by_id, create_post, get_all_posts, get_post_by_id, update_post_by_id, delete_post_by_id
 import psycopg2.errors 
 from jose import JWTError
 from typing import Annotated, Dict, List, Optional
@@ -164,3 +164,14 @@ async def update_post_endpoint(post_id : int,update_data : PostUpdate,  current_
     return update_post_by_id(post_id, new_data)
     
 
+@app.delete("/posts/{post_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_post_endpoint(post_id: int, current_user: Annotated[Dict, Depends(get_current_user)]):
+    post_data = get_post_by_id(post_id)
+    if post_data is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail = "No post with this ID found")
+    if post_data["user_id"] != current_user["id"]:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail = "Not authorized")
+    
+    delete_post_by_id(post_id)
+
+    return None

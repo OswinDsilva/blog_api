@@ -179,3 +179,20 @@ def update_post_by_id(post_id : int, update_data : Dict) -> Dict:
         raise
     finally:
         release_connection(connection)
+
+def delete_post_by_id(post_id : int) -> None:
+    try :
+        connection = get_connection()
+        cur = connection.cursor()
+
+        cur.execute("DELETE FROM posts WHERE id = %s", (post_id,))
+
+        connection.commit()
+        cur.close()
+
+    except Exception as e:
+        connection.rollback()
+        raise
+
+    finally:
+        release_connection(connection)
