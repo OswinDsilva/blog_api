@@ -196,3 +196,33 @@ def delete_post_by_id(post_id : int) -> None:
 
     finally:
         release_connection(connection)
+
+def get_posts_paginated(limit : int, cursor_data : Dict | None = None) -> List[Dict]:
+    try:
+        connection = get_connection()
+        cur = connection.cursor(cursor_factory=DictCursor)
+
+        if cursor_data is None:
+            SELECT_QUERY = """SELECT p.id, p.user_id, u.username, p.title, p.content, p.created_at, p.updated_at
+                        FROM posts p
+                        JOIN users u
+                        ON p.user_id = u.id
+                        ORDER BY p.created_at DESC, p.id DESC
+                        LIMIT %s"""
+            cur.execute(SELECT_QUERY, (limit,))
+        else:
+            SELECT_QUERY = """SELECT p.id, p.user_id, u.username, p.title, p.content, p.created_at, p.updated_at
+                        FROM posts p
+                        JOIN users u
+                        ON p.user_id = u.id
+                        WHERE (p.created_at, p.id) < (%s, %s)
+                        ORDER BY p.created_at DESC, p.id DESC
+                        LIMIT %s"""
+            cur.execute(SELECT_QUERY, (cursor_data["created_at"],cursor_data["id"], limit))
+        
+        rows = cur.fetchall()
+        cur.close()
+
+        return [dict(row) for row in rows]
+    finally:
+        release_connection(connection)

@@ -26,7 +26,7 @@ def create_access_token(user_id : int) -> dict:
     expire = datetime.now(timezone.utc) + timedelta(minutes = ACCESS_TOKEN_EXPIRE_MINUTES)
 
     token_payload = {
-        "exp" : expire.timestamp(),
+        "exp" : int(expire.timestamp()),
         "sub" : str(user_id),
     }
     
