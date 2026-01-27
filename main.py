@@ -153,11 +153,16 @@ async def all_posts(limit : int =  10, cursor : str | None = None):
     if cursor:
         cursor_data = decode_cursor(cursor)
 
-    posts = get_posts_paginated(limit, cursor_data)
+    actual_limit = limit + 1
+    posts = get_posts_paginated(actual_limit, cursor_data)
 
-    if len(posts) < limit:
+    # Fetch one more than given limit
+    # If number of posts is less than or equal to the given limit, that means there is no more posts after this.
+    # Else if the number of posts is actually limit+1 , that means there is actually more posts to display.
+    if len(posts) <= limit:
         pagination = PaginationMeta(next_cursor=None, has_more=False)
     else:
+        posts = posts[:limit]
         last_post = posts[-1]
         next_cursor = encode_cursor(last_post["created_at"], last_post["id"])
         pagination = PaginationMeta(next_cursor=next_cursor, has_more=True)
